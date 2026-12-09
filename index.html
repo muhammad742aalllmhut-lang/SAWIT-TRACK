@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SawitTrack — Platform Digital Ekosistem Sawit Syariah (Aceh)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .leaflet-container { font-family: 'Plus Jakarta Sans', sans-serif; z-index: 10; }
+        .custom-pin {
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 9999px; color: #fff; font-weight: 800; font-size: 11px;
+            border: 2.5px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-emerald-200 selection:text-emerald-950">
+
+<!-- Toast Container -->
+<div id="toast-box" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+<div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- SIDEBAR DESKTOP / HEADER MOBILE -->
+    <aside class="lg:w-72 bg-emerald-950 text-white flex flex-col shrink-0 lg:min-h-screen lg:sticky lg:top-0 z-30 shadow-xl">
+        <!-- Brand Header -->
+        <div class="p-4 lg:p-6 border-b border-emerald-800/80 flex items-center justify-between lg:block">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-emerald-950 shadow-lg shrink-0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m0-14c-3.5 0-6 2.2-6 5.5S8.5 18 12 18m0-11c3.5 0 6 2.2 6 5.5S15.5 18 12 18"/></svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-lg tracking-tight">SawitTrack</span>
+                        <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">Syariah</span>
+                    </div>
+                    <p class="text-[11px] text-emerald-300 leading-tight mt-0.5">Panen Amanah, Timbangan Transparan, Rezeki Berkah</p>
+                </div>
+            </div>
+            <button onclick="openSheetsModal()" class="lg:hidden px-2.5 py-1.5 rounded-lg bg-emerald-900 border border-emerald-700 text-[11px] font-semibold flex items-center gap-1.5">
+                <span id="mob-sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                <span id="mob-sync-label">Sheets API</span>
+            </button>
+        </div>
+
+        <!-- Sharia Principle Badges -->
+        <div class="px-4 lg:px-6 py-3 bg-emerald-900/50 border-b border-emerald-800/60 flex flex-wrap gap-1.5 text-[10px] font-semibold">
+            <span class="px-2 py-0.5 rounded-md bg-emerald-800/90 text-emerald-200 border border-emerald-700">Akad Ijarah</span>
+            <span class="px-2 py-0.5 rounded-md bg-emerald-800/90 text-amber-300 border border-amber-500/30">Wakalah bil Ujrah 1%</span>
+            <span class="px-2 py-0.5 rounded-md bg-emerald-800/90 text-emerald-200 border border-emerald-700">Akad Bai'</span>
+            <span class="px-2 py-0.5 rounded-md bg-emerald-800/90 text-emerald-200 border border-emerald-700">Anti-Gharar & Riba</span>
+        </div>
+
+        <!-- Role Switcher -->
+        <div class="p-4 lg:px-6 lg:py-4 border-b border-emerald-800/60">
+            <label class="text-[10px] uppercase tracking-wider text-emerald-400 font-bold block mb-2">Hak Akses Pengguna</label>
+            <div class="grid grid-cols-2 gap-1.5 bg-emerald-900/80 p-1 rounded-xl border border-emerald-800">
+                <button id="role-btn-admin" onclick="setRole('ADMIN')" class="py-2 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 bg-amber-500 text-emerald-950 shadow">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                    <span>Admin</span>
+                </button>
+                <button id="role-btn-user" onclick="setRole('USER')" class="py-2 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 text-emerald-200 hover:text-white">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                    <span>Petani/Pekerja</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Desktop Navigation -->
+        <nav class="hidden lg:flex flex-col gap-1.5 p-4 flex-1">
+            <button onclick="switchTab('peta')" id="nav-peta" class="nav-item flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-bold bg-emerald-800 text-white transition">
+                <span class="flex items-center gap-3">
+                    <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+                    Peta GPS & Order Job
+                </span>
+                <span id="badge-nav-open" class="text-xs px-2 py-0.5 rounded-full bg-amber-500 text-emerald-950 font-extrabold">2</span>
+            </button>
+
+            <button onclick="switchTab('buat')" id="nav-buat" class="nav-item flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-semibold text-emerald-200 hover:bg-emerald-900/70 hover:text-white transition">
+                <span class="flex items-center gap-3">
+                    <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                    Buat Job (&lt; 1 Menit)
+                </span>
+                <span id="badge-nav-wa" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-700 text-amber-300 font-bold">WA</span>
+            </button>
+
+            <button onclick="switchTab('timbang')" id="nav-timbang" class="nav-item flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-semibold text-emerald-200 hover:bg-emerald-900/70 hover:text-white transition">
+                <span class="flex items-center gap-3">
+                    <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/></svg>
+                    Eksekusi & Timbang
+                </span>
+                <span id="badge-nav-proses" class="text-xs px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30 font-bold">1</span>
+            </button>
+
+            <button onclick="switchTab('mitra')" id="nav-mitra" class="nav-item flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold text-emerald-200 hover:bg-emerald-900/70 hover:text-white transition">
+                <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                Mitra RAM & Toko
+            </button>
+
+            <button onclick="switchTab('rekapan')" id="nav-rekapan" class="nav-item flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold text-emerald-200 hover:bg-emerald-900/70 hover:text-white transition">
+                <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                Rekapan Admin & CSV
+            </button>
+        </nav>
+
+        <!-- Sidebar Footer -->
+        <div class="hidden lg:flex flex-col gap-2 p-4 border-t border-emerald-800/80 bg-emerald-950/80">
+            <button onclick="openSheetsModal()" class="w-full p-3 rounded-xl bg-emerald-900 hover:bg-emerald-800 border border-emerald-700 text-left transition flex items-center justify-between">
+                <div>
+                    <div class="flex items-center gap-2 text-xs font-bold text-white">
+                        <span id="desk-sync-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                        <span id="desk-sync-title">Demo Lokal (Siap API)</span>
+                    </div>
+                    <p class="text-[10px] text-emerald-300 mt-0.5">Klik atur Google Sheets API</p>
+                </div>
+                <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </button>
+            <button onclick="resetDemoData()" class="w-full py-2 px-3 rounded-xl text-xs font-semibold text-emerald-300 hover:text-white hover:bg-emerald-900/60 transition flex items-center justify-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                Reset Data Simulasi Aceh
+            </button>
+        </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="flex-1 flex flex-col min-w-0 pb-24 lg:pb-8">
+        <!-- Top Header Bar -->
+        <header class="bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
+            <div>
+                <h1 id="page-title" class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">Peta GPS & Daftar Order Kebun</h1>
+                <p id="page-subtitle" class="text-xs text-slate-500">Ekosistem digital kebun sawit wilayah Aceh — Transparan & Sesuai Prinsip Syariah</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="syncFromSheets(true)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                    <span>Sync Sheets</span>
+                </button>
+                <button onclick="switchTab('buat')" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                    <span>Buat Order Baru</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- TAB 1: PETA GPS & ORDER JOB -->
+        <section id="tab-peta" class="p-4 sm:p-6 lg:p-8 space-y-6">
+            <!-- 4 KPI Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500">Job Tersedia</p>
+                        <p id="kpi-tersedia" class="text-2xl font-extrabold text-slate-900">2</p>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500">Sedang Proses</p>
+                        <p id="kpi-proses" class="text-2xl font-extrabold text-slate-900">1</p>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500">Request WA</p>
+                        <p id="kpi-wa" class="text-2xl font-extrabold text-slate-900">2</p>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-xl bg-emerald-900 text-amber-400 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500">Order Selesai</p>
+                        <p id="kpi-selesai" class="text-2xl font-extrabold text-slate-900">1</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Map & Order List Grid -->
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                <!-- Interactive Map Card -->
+                <div class="xl:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <span class="text-xs sm:text-sm font-bold text-slate-800">Peta Kebun Sawit, RAM & Kios (Nagan Raya – Aceh Barat)</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="toggleMainMapLayer()" id="btn-main-layer" class="px-3 py-1.5 rounded-lg bg-emerald-900 text-white text-xs font-bold hover:bg-emerald-800 transition">Peta Jalan</button>
+                            <button onclick="recenterMainMap()" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold hover:bg-emerald-100 transition">Pusatkan</button>
+                        </div>
+                    </div>
+                    <div id="main-map" class="w-full h-[360px] sm:h-[430px] bg-emerald-950/10 relative"></div>
+                    <!-- Map Legend -->
+                    <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center gap-4 text-[11px] font-semibold text-slate-600">
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-600 inline-block"></span> Kebun Tersedia</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-sky-600 inline-block"></span> Sedang Dikerjakan</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span> Mitra RAM</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-violet-600 inline-block"></span> Mitra Toko Saprotan</span>
+                    </div>
+                </div>
+
+                <!-- Order List & Filters -->
+                <div class="xl:col-span-5 space-y-4">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                        <div class="flex flex-wrap gap-1.5" id="status-filter-group">
+                            <button onclick="setFilterStatus('ALL')" data-status="ALL" class="filter-st-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-800 text-white">Semua</button>
+                            <button onclick="setFilterStatus('Tersedia')" data-status="Tersedia" class="filter-st-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">Tersedia</button>
+                            <button onclick="setFilterStatus('Diambil')" data-status="Diambil" class="filter-st-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">Diambil</button>
+                            <button onclick="setFilterStatus('Selesai')" data-status="Selesai" class="filter-st-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">Selesai</button>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                            <span class="text-xs font-semibold text-slate-500">Sumber Order:</span>
+                            <select id="filter-source" onchange="renderOrdersList()" class="text-xs font-bold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 outline-none focus:ring-2 focus:ring-emerald-500">
+                                <option value="ALL">Semua Sumber</option>
+                                <option value="WEB">Input Mandiri Web</option>
+                                <option value="WA">Request WA Admin</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="orders-list-container" class="space-y-3 max-h-[540px] overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: BUAT JOB (< 1 MENIT) -->
+        <section id="tab-buat" class="hidden p-4 sm:p-6 lg:p-8">
+            <form onsubmit="submitNewOrder(event)" class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                <div class="xl:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+                    <!-- Assisted Onboarding WA Admin Banner -->
+                    <div id="assisted-wa-box" class="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-3">
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500 text-white">Mode Admin • Assisted Onboarding</span>
+                                <h3 class="text-sm font-extrabold text-amber-950 mt-1">Input Pesanan dari Chat WhatsApp Pemilik Kebun</h3>
+                                <p class="text-xs text-amber-800">Membantu petani senior/orang tua yang belum terbiasa memakai aplikasi (Akad Wakalah).</p>
+                            </div>
+                            <label class="inline-flex items-center cursor-pointer shrink-0">
+                                <input type="checkbox" id="order-is-wa" onchange="toggleWaFields()" class="sr-only peer">
+                                <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-600 relative"></div>
+                            </label>
+                        </div>
+                        <div id="wa-extra-fields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-amber-200/80">
+                            <div>
+                                <label class="block text-xs font-bold text-amber-950 mb-1">No. WhatsApp Pemilik Kebun *</label>
+                                <input type="text" id="order-wa-phone" placeholder="0852-xxxx-xxxx" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-amber-300 text-xs font-semibold outline-none focus:ring-2 focus:ring-amber-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-amber-950 mb-1">Catatan Pesan WA</label>
+                                <input type="text" id="order-wa-note" placeholder="Cth: Minta panen besok pagi jam 8" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-amber-300 text-xs font-semibold outline-none focus:ring-2 focus:ring-amber-500">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Identitas Petani & Luas -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Nama Petani / Pemilik Kebun *</label>
+                            <input type="text" id="order-petani" required placeholder="Contoh: Tgk. Sulaiman / Pak Razali" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold focus:bg-white focus:ring-2 focus:ring-emerald-600 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Luas Kebun (Hektar) *</label>
+                            <input type="number" id="order-luas" required step="0.5" min="0.5" value="3.0" oninput="updateOrderSummary()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-bold focus:bg-white focus:ring-2 focus:ring-emerald-600 outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Parent-Friendly Location Picker -->
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-800">Lokasi Kebun (Cukup Ketuk Peta Satelit atau Tempel Share Loc WA)</label>
+                                <p class="text-[11px] text-slate-500">Tidak perlu ketik angka koordinat — sentuh lahan kebun di peta atau geser pin hijau.</p>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="togglePickerLayer()" id="btn-picker-layer" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-[11px] font-bold hover:bg-slate-100">Peta Jalan</button>
+                                <button type="button" onclick="detectUserGPS()" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-[11px] font-bold hover:bg-emerald-800 shadow-sm">Lokasi Saya</button>
+                            </div>
+                        </div>
+
+                        <div class="rounded-xl overflow-hidden border-2 border-emerald-200">
+                            <div id="picker-map" class="w-full h-56 bg-emerald-950/10"></div>
+                            <div class="px-3 py-2 bg-white border-t border-slate-200 flex items-center justify-between text-[11px]">
+                                <span class="font-semibold text-slate-600">Ketuk peta atau geser pin hijau ke titik kebun</span>
+                                <span id="picker-coords-label" class="font-mono font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">4.22150, 96.32200</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">Tempel Link Share Loc WA / Google Maps</label>
+                                <div class="flex gap-1.5">
+                                    <input type="text" id="order-shareloc" oninput="parseShareLocInput(false)" placeholder="Tempel link maps.google.com/?q=..." class="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <button type="button" onclick="parseShareLocInput(true)" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs">Baca</button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">Patokan / Nama Desa (Mudah Dibaca Pekerja) *</label>
+                                <input type="text" id="order-patokan" required placeholder="Cth: Desa Alue Bilie, Dekat Jembatan" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-semibold outline-none focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                        </div>
+                        <input type="hidden" id="order-gps" value="4.22150, 96.32200">
+                    </div>
+
+                    <!-- 4 Pilihan Jenis Kerja -->
+                    <div class="space-y-2.5">
+                        <label class="block text-xs font-extrabold text-slate-800">Pilih Jenis Pekerjaan Kebun (Akad Ijarah) *</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="jenis_kerja" value="Dodos 10% (Panen + Tunas Pelepah)" checked onchange="onJobTypeChange()" class="peer sr-only">
+                                <div class="p-3.5 rounded-xl border-2 border-slate-200 peer-checked:border-emerald-700 peer-checked:bg-emerald-50/70 transition">
+                                    <div class="flex items-center justify-between">
+                                        <span class="font-extrabold text-xs text-slate-900">Dodos 10% (Panen + Tunas)</span>
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">10% Netto</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500 mt-1">Panen buah masak sekalian pruning/tunas pelepah rapi.</p>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="jenis_kerja" value="Bersih Lahan — Cacah (Alat Tajam)" onchange="onJobTypeChange()" class="peer sr-only">
+                                <div class="p-3.5 rounded-xl border-2 border-slate-200 peer-checked:border-emerald-700 peer-checked:bg-emerald-50/70 transition">
+                                    <div class="flex items-center justify-between">
+                                        <span class="font-extrabold text-xs text-slate-900">Bersih Lahan — Cacah</span>
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">Rp 300rb/Ha</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500 mt-1">Babat manual memakai parang/alat tajam (tanpa racun).</p>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="jenis_kerja" value="Bersih Lahan — Semprot Gulma" onchange="onJobTypeChange()" class="peer sr-only">
+                                <div class="p-3.5 rounded-xl border-2 border-slate-200 peer-checked:border-emerald-700 peer-checked:bg-emerald-50/70 transition">
+                                    <div class="flex items-center justify-between">
+                                        <span class="font-extrabold text-xs text-slate-900">Bersih Lahan — Semprot</span>
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">Rp 200rb/Ha</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500 mt-1">Penyemprotan gulma piringan & gawangan kebun.</p>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="jenis_kerja" value="Pemupukan" onchange="onJobTypeChange()" class="peer sr-only">
+                                <div class="p-3.5 rounded-xl border-2 border-slate-200 peer-checked:border-emerald-700 peer-checked:bg-emerald-50/70 transition">
+                                    <div class="flex items-center justify-between">
+                                        <span class="font-extrabold text-xs text-slate-900">Jasa Pemupukan</span>
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">Rp 250rb/Ha</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500 mt-1">Penaburan pupuk merata di piringan pokok sawit.</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Integrasi Paket Bahan Saprotan (Akad Bai') -->
+                    <div id="saprotan-box" class="hidden p-4 rounded-2xl bg-violet-50 border border-violet-200 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-violet-600 text-white">Akad Bai' (Jual Beli)</span>
+                                <h4 class="text-xs font-extrabold text-violet-950 mt-1">Sekalian Pesan Pupuk / Racun Gulma dari Mitra Toko?</h4>
+                            </div>
+                            <input type="checkbox" id="order-beli-saprotan" onchange="toggleSaprotanFields()" class="w-5 h-5 accent-violet-600 rounded cursor-pointer">
+                        </div>
+                        <div id="saprotan-fields" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-violet-200">
+                            <div>
+                                <label class="block text-[11px] font-bold text-violet-950 mb-1">Pilih Mitra Toko</label>
+                                <select id="order-toko" onchange="updateOrderSummary()" class="w-full px-3 py-2 rounded-xl bg-white border border-violet-300 text-xs font-semibold outline-none"></select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-violet-950 mb-1">Jenis Bahan</label>
+                                <select id="order-bahan-nama" onchange="updateOrderSummary()" class="w-full px-3 py-2 rounded-xl bg-white border border-violet-300 text-xs font-semibold outline-none">
+                                    <option value="Pupuk NPK Phonska (Sak 50kg)|750000">NPK Phonska 50kg (Rp 750rb)</option>
+                                    <option value="Pupuk Dolomit (Sak 50kg)|65000">Pupuk Dolomit 50kg (Rp 65rb)</option>
+                                    <option value="Herbisida Gramoxone (1 Liter)|95000">Gramoxone 1L (Rp 95rb)</option>
+                                    <option value="Herbisida Roundup (1 Liter)|105000">Roundup 1L (Rp 105rb)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-violet-950 mb-1">Jumlah (Sak / Liter)</label>
+                                <input type="number" id="order-bahan-qty" min="1" value="4" oninput="updateOrderSummary()" class="w-full px-3 py-2 rounded-xl bg-white border border-violet-300 text-xs font-bold outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pilihan Mitra RAM Tujuan -->
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-800 mb-1.5">Pilihan Mitra RAM Tujuan (Harga & Sortasi Transparan) *</label>
+                        <select id="order-ram" onchange="updateOrderSummary()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-emerald-600"></select>
+                    </div>
+                </div>
+
+                <!-- Live Anti-Gharar Akad & Cost Estimation Box -->
+                <div class="xl:col-span-4 bg-emerald-950 text-white rounded-2xl p-5 sm:p-6 shadow-xl space-y-4 sticky top-24">
+                    <div class="flex items-center justify-between border-b border-emerald-800 pb-3">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-amber-400">Ringkasan Akad & Biaya</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-800 text-emerald-200 font-bold">Bebas Gharar</span>
+                    </div>
+                    <div class="space-y-2.5 text-xs">
+                        <div class="flex justify-between"><span class="text-emerald-300">Akad Utama:</span><span id="sum-akad" class="font-bold text-right">Ijarah + Wakalah 1%</span></div>
+                        <div class="flex justify-between"><span class="text-emerald-300">Jenis Kerja:</span><span id="sum-kerja" class="font-bold text-right">Dodos 10%</span></div>
+                        <div class="flex justify-between"><span class="text-emerald-300">Luas Lahan:</span><span id="sum-luas" class="font-bold">3.0 Ha</span></div>
+                        <div class="flex justify-between"><span class="text-emerald-300">RAM Tujuan:</span><span id="sum-ram" class="font-bold text-amber-300 text-right">-</span></div>
+                        <div class="flex justify-between"><span class="text-emerald-300">Paket Saprotan:</span><span id="sum-saprotan" class="font-bold text-right">Tidak Ada</span></div>
+                        <div class="pt-3 border-t border-emerald-800 flex justify-between items-baseline">
+                            <span class="text-emerald-200 font-semibold">Estimasi Upah Kerja:</span>
+                            <span id="sum-upah" class="text-base font-extrabold text-amber-400">10% Hasil Timbang RAM</span>
+                        </div>
+                        <div class="flex justify-between text-[11px] text-emerald-300">
+                            <span>Ujrah Platform (1%):</span>
+                            <span id="sum-fee" class="font-bold">1% dari Upah Pekerja</span>
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-emerald-950 font-extrabold text-sm shadow-lg transition">
+                        Terbitkan Order Sekarang
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- TAB 3: EKSEKUSI & TIMBANG RAM -->
+        <section id="tab-timbang" class="hidden p-4 sm:p-6 lg:p-8">
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                <form onsubmit="submitWeighIn(event)" class="xl:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+                    <div>
+                        <h2 class="text-base font-extrabold text-slate-900">Input Hasil Timbangan RAM & Dokumentasi</h2>
+                        <p class="text-xs text-slate-500">Wajib 3 foto kamera langsung (Anti-Tadlis) & pemotongan otomatis Fee 1%.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Pilih Order Aktif / Tersedia *</label>
+                            <select id="timbang-order-select" onchange="recalcTimbang()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-emerald-600"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Berat Timbangan Bruto RAM (kg) *</label>
+                            <input type="number" id="timbang-bruto" min="0" step="10" value="4200" oninput="recalcTimbang()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-extrabold text-slate-900 outline-none focus:ring-2 focus:ring-emerald-600">
+                        </div>
+                    </div>
+
+                    <!-- 3 Mandatory Camera Photos -->
+                    <div class="space-y-3 pt-2 border-t border-slate-100">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold text-slate-800">3 Bukti Foto Kamera Langsung (Anti-Tadlis)</span>
+                            <button type="button" onclick="fillDemoPhotos()" class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition">
+                                Gunakan 3 Foto Simulasi Demo
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div class="border-2 border-dashed border-slate-300 rounded-xl p-3 text-center space-y-2 bg-slate-50">
+                                <img id="prev-foto-1" class="w-full h-24 object-cover rounded-lg hidden" alt="Foto TPH">
+                                <div id="ph-foto-1" class="h-24 flex flex-col items-center justify-center text-slate-400 text-[11px] font-semibold">1. Foto Before / TPH</div>
+                                <label class="block w-full py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] font-bold text-slate-700 cursor-pointer hover:bg-slate-100">
+                                    Ambil Foto
+                                    <input type="file" accept="image/*" capture="environment" onchange="handlePhotoInput(1, this)" class="hidden">
+                                </label>
+                            </div>
+                            <div class="border-2 border-dashed border-slate-300 rounded-xl p-3 text-center space-y-2 bg-slate-50">
+                                <img id="prev-foto-2" class="w-full h-24 object-cover rounded-lg hidden" alt="Struk RAM">
+                                <div id="ph-foto-2" class="h-24 flex flex-col items-center justify-center text-slate-400 text-[11px] font-semibold">2. Foto Struk RAM</div>
+                                <label class="block w-full py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] font-bold text-slate-700 cursor-pointer hover:bg-slate-100">
+                                    Ambil Foto
+                                    <input type="file" accept="image/*" capture="environment" onchange="handlePhotoInput(2, this)" class="hidden">
+                                </label>
+                            </div>
+                            <div class="border-2 border-dashed border-slate-300 rounded-xl p-3 text-center space-y-2 bg-slate-50">
+                                <img id="prev-foto-3" class="w-full h-24 object-cover rounded-lg hidden" alt="Bukti Upah">
+                                <div id="ph-foto-3" class="h-24 flex flex-col items-center justify-center text-slate-400 text-[11px] font-semibold">3. Bukti Terima Upah</div>
+                                <label class="block w-full py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] font-bold text-slate-700 cursor-pointer hover:bg-slate-100">
+                                    Ambil Foto
+                                    <input type="file" accept="image/*" capture="environment" onchange="handlePhotoInput(3, this)" class="hidden">
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3.5 px-4 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-sm shadow-lg transition">
+                        Simpan & Selesaikan Transaksi
+                    </button>
+                </form>
+
+                <!-- Live Anti-Gharar Calculator -->
+                <div class="xl:col-span-5 bg-white rounded-2xl border-2 border-emerald-700/20 shadow-md p-5 sm:p-6 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h3 class="text-sm font-extrabold text-emerald-950">Kalkulator Timbangan Anti-Gharar</h3>
+                        <span id="calc-ram-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">RAM</span>
+                    </div>
+                    <div class="space-y-2.5 text-xs">
+                        <div class="flex justify-between text-slate-600"><span>Harga Beli TBS RAM:</span><span id="calc-harga" class="font-bold text-slate-900">Rp 0/kg</span></div>
+                        <div class="flex justify-between text-slate-600"><span>Potongan Sortasi (<span id="calc-sortasi-pct">0</span>%):</span><span id="calc-potongan-kg" class="font-bold text-rose-600">- 0 kg</span></div>
+                        <div class="flex justify-between text-slate-800 font-bold pt-2 border-t border-slate-100"><span>Berat Netto TBS:</span><span id="calc-netto" class="text-emerald-700 font-extrabold">0 kg</span></div>
+                        <div class="flex justify-between text-slate-800 font-bold"><span>Total Uang Penjualan TBS:</span><span id="calc-total-uang" class="text-slate-900 font-extrabold">Rp 0</span></div>
+                        <div class="flex justify-between text-slate-700 pt-2 border-t border-slate-100"><span>Upah Pekerja (Akad Ijarah):</span><span id="calc-upah" class="font-extrabold text-sky-700">Rp 0</span></div>
+                        <div class="flex justify-between text-slate-700"><span>Fee Platform 1% (Wakalah):</span><span id="calc-fee" class="font-extrabold text-amber-600">Rp 0</span></div>
+                        <div class="p-3.5 rounded-xl bg-emerald-950 text-white flex items-center justify-between mt-3">
+                            <span class="text-xs font-semibold text-emerald-200">Bersih Diterima Petani:</span>
+                            <span id="calc-bersih-petani" class="text-lg font-extrabold text-amber-400">Rp 0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: MITRA RAM, TOKO SAPROTAN & DOMPET FEE -->
+        <section id="tab-mitra" class="hidden p-4 sm:p-6 lg:p-8 space-y-8">
+            <!-- Mitra RAM -->
+            <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-base font-extrabold text-slate-900">Daftar Mitra RAM (Harga TBS & Sortasi Harian)</h2>
+                        <p class="text-xs text-slate-500">Transparansi timbangan sesuai QS. Al-Isra': 35</p>
+                    </div>
+                    <button onclick="openAddRamModal()" class="admin-only px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-emerald-950 text-xs font-extrabold shadow-sm">+ Tambah Mitra RAM</button>
+                </div>
+                <div id="ram-cards-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+            </div>
+
+            <!-- Mitra Toko Saprotan -->
+            <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-base font-extrabold text-slate-900">Mitra Toko Saprotan (Pupuk & Racun Gulma)</h2>
+                        <p class="text-xs text-slate-500">Kemitraan kios resmi terdekat (Akad Bai')</p>
+                    </div>
+                    <button onclick="openAddTokoModal()" class="admin-only px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-extrabold shadow-sm">+ Tambah Mitra Toko</button>
+                </div>
+                <div id="toko-cards-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+            </div>
+
+            <!-- Dompet Fee 1% Workers -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-extrabold text-slate-900">Dompet Fee 1% Pekerja (Deposit Prabayar Tanpa Riba)</h3>
+                        <p class="text-xs text-slate-500">Saldo deposit murni tanpa bunga/denda untuk pemotongan ujrah 1%</p>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                            <tr>
+                                <th class="px-4 py-3">Nama Pekerja / Tim</th>
+                                <th class="px-4 py-3">Deposit Awal</th>
+                                <th class="px-4 py-3">Potongan Fee 1%</th>
+                                <th class="px-4 py-3">Sisa Saldo</th>
+                                <th class="px-4 py-3 admin-only">Aksi Admin</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dompet-table-body" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 5: REKAPAN ADMIN & CSV -->
+        <section id="tab-rekapan" class="hidden p-4 sm:p-6 lg:p-8 space-y-6">
+            <!-- 4 Financial KPIs -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-xs font-semibold text-slate-500">Total Tonase Netto</p>
+                    <p id="fin-tonase" class="text-xl sm:text-2xl font-extrabold text-emerald-800 mt-1">0 kg</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-xs font-semibold text-slate-500">Perputaran Uang TBS</p>
+                    <p id="fin-perputaran" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">Rp 0</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-xs font-semibold text-slate-500">Pendapatan Fee Admin 1%</p>
+                    <p id="fin-fee" class="text-xl sm:text-2xl font-extrabold text-amber-600 mt-1">Rp 0</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-xs font-semibold text-slate-500">Rasio Order Selesai</p>
+                    <p id="fin-rasio" class="text-xl sm:text-2xl font-extrabold text-sky-700 mt-1">0%</p>
+                </div>
+            </div>
+
+            <!-- Visual Chart & 5 CSV Export Buttons -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-7 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                    <h3 class="text-sm font-extrabold text-slate-900">Grafik Tonase TBS per Mitra RAM</h3>
+                    <div id="ram-chart-bars" class="space-y-3"></div>
+                </div>
+                <div class="lg:col-span-5 bg-emerald-950 text-white p-5 rounded-2xl shadow-lg space-y-3">
+                    <h3 class="text-sm font-extrabold text-amber-400">Unduh 5 Tab Google Sheets (.CSV)</h3>
+                    <p class="text-xs text-emerald-200">Siap diimpor ke Google Sheets / AppSheet atau dilampirkan pada laporan UAS.</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                        <button onclick="downloadCSV('Master_RAM')" class="px-3 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-xs font-bold text-left flex items-center justify-between"><span>Master_RAM.csv</span><span>↓</span></button>
+                        <button onclick="downloadCSV('Mitra_Toko')" class="px-3 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-xs font-bold text-left flex items-center justify-between"><span>Mitra_Toko.csv</span><span>↓</span></button>
+                        <button onclick="downloadCSV('Order_Job')" class="px-3 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-xs font-bold text-left flex items-center justify-between"><span>Order_Job.csv</span><span>↓</span></button>
+                        <button onclick="downloadCSV('Eksekusi_Timbang')" class="px-3 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-xs font-bold text-left flex items-center justify-between"><span>Eksekusi_Timbang.csv</span><span>↓</span></button>
+                        <button onclick="downloadCSV('Dompet_Fee')" class="sm:col-span-2 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-emerald-950 text-xs font-extrabold text-left flex items-center justify-between"><span>Dompet_Fee.csv</span><span>↓</span></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Transaction Log Table -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-200">
+                    <h3 class="text-sm font-extrabold text-slate-900">Riwayat Eksekusi & Timbangan RAM</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                            <tr>
+                                <th class="px-4 py-3">Waktu & Kode</th>
+                                <th class="px-4 py-3">Pekerja</th>
+                                <th class="px-4 py-3">Netto (kg)</th>
+                                <th class="px-4 py-3">Total TBS</th>
+                                <th class="px-4 py-3">Upah Pekerja</th>
+                                <th class="px-4 py-3">Fee 1%</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rekapan-table-body" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- MOBILE BOTTOM NAVIGATION -->
+<nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 grid grid-cols-5 py-1.5 px-1 z-30 shadow-lg text-[10px] font-bold">
+    <button onclick="switchTab('peta')" id="mnav-peta" class="flex flex-col items-center py-1 text-emerald-800">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+        Peta Job
+    </button>
+    <button onclick="switchTab('buat')" id="mnav-buat" class="flex flex-col items-center py-1 text-slate-500">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        Buat Job
+    </button>
+    <button onclick="switchTab('timbang')" id="mnav-timbang" class="flex flex-col items-center py-1 text-slate-500">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/></svg>
+        Timbang
+    </button>
+    <button onclick="switchTab('mitra')" id="mnav-mitra" class="flex flex-col items-center py-1 text-slate-500">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/></svg>
+        Mitra
+    </button>
+    <button onclick="switchTab('rekapan')" id="mnav-rekapan" class="flex flex-col items-center py-1 text-slate-500">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        Rekapan
+    </button>
+</nav>
+
+<!-- MODAL: GOOGLE SHEETS API -->
+<div id="modal-sheets" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 class="text-base font-extrabold text-slate-900">Koneksi Google Sheets API (GET & POST)</h3>
+            <button onclick="closeSheetsModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+        </div>
+        <div class="space-y-2">
+            <label class="block text-xs font-bold text-slate-700">URL Web App Google Apps Script (/exec)</label>
+            <input type="url" id="sheets-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-mono outline-none focus:ring-2 focus:ring-emerald-600">
+            <div class="flex gap-2 pt-1">
+                <button onclick="saveSheetsUrl()" class="flex-1 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">Simpan & Sinkronkan</button>
+                <button onclick="clearSheetsUrl()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Putuskan</button>
+            </div>
+        </div>
+        <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-slate-600">Kode Google Apps Script (Salin ke Ekstensi &gt; Apps Script):</span>
+                <button onclick="copyAppsScript()" class="text-[11px] font-bold text-emerald-700 hover:underline">Salin Kode</button>
+            </div>
+            <pre id="apps-script-snippet" class="p-3 rounded-xl bg-slate-900 text-emerald-300 text-[10px] font-mono overflow-x-auto max-h-40">function doGet(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const tabs = ['Master_RAM','Mitra_Toko','Order_Job','Eksekusi_Timbang','Dompet_Fee'];
+  const out = {};
+  tabs.forEach(t => {
+    const sh = ss.getSheetByName(t);
+    if (!sh) return;
+    const rows = sh.getDataRange().getValues();
+    const h = rows[0];
+    out[t] = rows.slice(1).map(r => Object.fromEntries(h.map((k,i) => [k, r[i]])));
+  });
+  return ContentService.createTextOutput(JSON.stringify({status:'success', data:out})).setMimeType(ContentService.MimeType.JSON);
+}
+function doPost(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const p = JSON.parse(e.postData.contents);
+  const sh = ss.getSheetByName(p.sheet);
+  if (sh) sh.appendRow(p.row);
+  return ContentService.createTextOutput(JSON.stringify({status:'success'})).setMimeType(ContentService.MimeType.JSON);
+}</pre>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: TAMBAH MITRA RAM / TOKO -->
+<div id="modal-partner" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 id="modal-partner-title" class="text-base font-extrabold text-slate-900">Tambah Mitra</h3>
+            <button onclick="closePartnerModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+        </div>
+        <form onsubmit="submitNewPartner(event)" class="space-y-3">
+            <input type="hidden" id="partner-type" value="RAM">
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nama Mitra *</label>
+                <input type="text" id="partner-nama" required placeholder="Contoh: RAM Sejahtera Nagan" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-semibold outline-none">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Wilayah / Alamat *</label>
+                <input type="text" id="partner-wilayah" required placeholder="Contoh: Suka Makmue, Nagan Raya" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-semibold outline-none">
+            </div>
+            <div id="partner-ram-fields" class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Harga TBS (Rp/kg)</label>
+                    <input type="number" id="partner-harga" value="2860" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Potongan Sortasi (%)</label>
+                    <input type="number" step="0.5" id="partner-sortasi" value="3.0" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold outline-none">
+                </div>
+            </div>
+            <div id="partner-toko-fields" class="hidden grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Produk Utama</label>
+                    <input type="text" id="partner-produk" placeholder="NPK & Herbisida" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-semibold outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Komisi Kios (%)</label>
+                    <input type="number" step="0.5" id="partner-komisi" value="3.0" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold outline-none">
+                </div>
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-extrabold">Simpan Mitra</button>
+        </form>
+    </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'sawittrack_aceh_v4';
+const API_KEY = 'sawittrack_sheets_url_v4';
+
+const DEFAULT_DB = {
+    Master_RAM: [
+        { id_ram: 'RAM-01', nama_ram: 'RAM Berkah Sawit Nagan', wilayah: 'Nagan Raya', gps: '4.2185, 96.3180', harga_tbs: 2850, sortasi: 3.0, status: 'Aktif' },
+        { id_ram: 'RAM-02', nama_ram: 'RAM Makmur Meulaboh', wilayah: 'Aceh Barat', gps: '4.1980, 96.2650', harga_tbs: 2820, sortasi: 3.5, status: 'Aktif' },
+        { id_ram: 'RAM-03', nama_ram: 'RAM Darul Makmur Jaya', wilayah: 'Darul Makmur', gps: '4.2520, 96.3580', harga_tbs: 2880, sortasi: 2.5, status: 'Aktif' }
+    ],
+    Mitra_Toko: [
+        { id_toko: 'TKO-01', nama_toko: 'Kios Tani Alue Bilie', wilayah: 'Alue Bilie, Nagan Raya', gps: '4.2290, 96.3310', produk: 'NPK Phonska & Dolomit', komisi: 3.0, status: 'Aktif' },
+        { id_toko: 'TKO-02', nama_toko: 'UD Subur Makmur Jeuram', wilayah: 'Jeuram, Seunagan', gps: '4.2380, 96.3050', produk: 'Gramoxone & Roundup', komisi: 2.5, status: 'Aktif' },
+        { id_toko: 'TKO-03', nama_toko: 'Toko Saprotan Simpang Peut', wilayah: 'Simpang Peut, Kuala', gps: '4.2060, 96.2860', produk: 'Pupuk Mutiara & Alat Dodos', komisi: 3.0, status: 'Aktif' }
+    ],
+    Order_Job: [
+        { kode_order: 'ORD-001', tanggal: '2026-12-09', nama_petani: 'Tgk. Sulaiman', patokan: 'Desa Alue Bilie, Nagan Raya', gps: '4.2260, 96.3250', luas_ha: 3.5, jenis_kerja: 'Dodos 10% (Panen + Tunas Pelepah)', id_ram: 'RAM-01', saprotan_detail: '', saprotan_biaya: 0, sumber: 'WEB', wa_phone: '', wa_note: '', pekerja: '', status: 'Tersedia' },
+        { kode_order: 'ORD-002', tanggal: '2026-12-09', nama_petani: 'Haji Mansyur', patokan: 'Desa Krueng Mangkom', gps: '4.2120, 96.3080', luas_ha: 2.0, jenis_kerja: 'Pemupukan', id_ram: 'RAM-01', saprotan_detail: '4 Sak NPK Phonska via Kios Tani Alue Bilie', saprotan_biaya: 3000000, sumber: 'WA', wa_phone: '0852-6012-8891', wa_note: 'Minta sekalian bawakan 4 sak Phonska', pekerja: '', status: 'Tersedia' },
+        { kode_order: 'ORD-003', tanggal: '2026-12-08', nama_petani: 'Pak Bustami', patokan: 'Desa Blang Teungoh', gps: '4.2440, 96.3490', luas_ha: 4.0, jenis_kerja: 'Dodos 10% (Panen + Tunas Pelepah)', id_ram: 'RAM-03', saprotan_detail: '', saprotan_biaya: 0, sumber: 'WEB', wa_phone: '', wa_note: '', pekerja: 'Bang Rizal', status: 'Diambil' },
+        { kode_order: 'ORD-004', tanggal: '2026-12-07', nama_petani: 'Ibu Cut Fatimah', patokan: 'Desa Ujong Fatihah', gps: '4.2010, 96.2750', luas_ha: 2.5, jenis_kerja: 'Bersih Lahan — Cacah (Alat Tajam)', id_ram: 'RAM-02', saprotan_detail: '', saprotan_biaya: 0, sumber: 'WA', wa_phone: '0813-7721-9044', wa_note: 'Babat piringan pakai parang', pekerja: 'Pak Hendra', status: 'Selesai' }
+    ],
+    Eksekusi_Timbang: [
+        { waktu: '2026-12-07 15:30', kode_order: 'ORD-004', nama_pekerja: 'Pak Hendra', berat_bruto: 0, potongan_kg: 0, berat_netto: 0, total_uang: 750000, upah_pekerja: 750000, fee_1_persen: 7500 },
+        { waktu: '2026-12-05 16:10', kode_order: 'ORD-000', nama_pekerja: 'Bang Rizal', berat_bruto: 4500, potongan_kg: 135, berat_netto: 4365, total_uang: 12440250, upah_pekerja: 1244025, fee_1_persen: 12440 }
+    ],
+    Dompet_Fee: [
+        { nama: 'Bang Rizal', deposit_awal: 200000, potongan_fee: 12440, sisa_saldo: 187560 },
+        { nama: 'Pak Hendra', deposit_awal: 150000, potongan_fee: 7500, sisa_saldo: 142500 },
+        { nama: 'Bang Dedi', deposit_awal: 150000, potongan_fee: 0, sisa_saldo: 150000 }
+    ]
+};
+
+let db = loadDB();
+let currentRole = 'ADMIN';
+let currentTab = 'peta';
+let filterStatus = 'ALL';
+let sheetsUrl = localStorage.getItem(API_KEY) || '';
+
+let mainMap = null, mainLayerGroup = null, mainBaseLayer = null, mainIsSatellite = true;
+let pickerMap = null, pickerMarker = null, pickerBaseLayer = null, pickerIsSatellite = true;
+let photoState = { 1: false, 2: false, 3: false };
+
+const SAT_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+const STR_URL = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+
+function loadDB() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.Order_Job) && parsed.Order_Job.length > 0) return parsed;
+        }
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(DEFAULT_DB));
+}
+
+function saveDB() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+}
+
+function resetDemoData() {
+    db = JSON.parse(JSON.stringify(DEFAULT_DB));
+    saveDB();
+    renderAll();
+    toast('Data simulasi perkebunan Aceh berhasil dipulihkan!', 'info');
+}
+
+function formatRp(n) {
+    return 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
+}
+
+function parseCoords(str) {
+    const p = String(str || '').split(',').map(x => parseFloat(x.trim()));
+    return (p.length >= 2 && !isNaN(p[0]) && !isNaN(p[1])) ? [p[0], p[1]] : [4.2215, 96.3220];
+}
+
+function toast(msg, type = 'success') {
+    const box = document.getElementById('toast-box');
+    const bg = type === 'error' ? 'bg-rose-600' : (type === 'info' ? 'bg-slate-900' : 'bg-emerald-900');
+    const el = document.createElement('div');
+    el.className = `${bg} text-white px-4 py-3 rounded-xl shadow-xl text-xs font-bold pointer-events-auto transition-all duration-300 border border-white/15`;
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
+}
+
+function setRole(role) {
+    currentRole = role;
+    const isAdmin = role === 'ADMIN';
+    document.getElementById('role-btn-admin').className = isAdmin
+        ? 'py-2 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 bg-amber-500 text-emerald-950 shadow'
+        : 'py-2 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 text-emerald-200 hover:text-white';
+    document.getElementById('role-btn-user').className = !isAdmin
+        ? 'py-2 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 bg-white text-emerald-950 shadow'
+        : 'py-2 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 text-emerald-200 hover:text-white';
+
+    document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !isAdmin));
+    document.getElementById('assisted-wa-box').classList.toggle('hidden', !isAdmin);
+    document.getElementById('badge-nav-wa').classList.toggle('hidden', !isAdmin);
+    renderMitraTab();
+    toast(isAdmin ? 'Mode Admin (Owner) aktif' : 'Mode Petani / Pekerja aktif', 'info');
+}
+
+function switchTab(tab) {
+    currentTab = tab;
+    ['peta', 'buat', 'timbang', 'mitra', 'rekapan'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        const navBtn = document.getElementById(`nav-${t}`);
+        if (navBtn) {
+            navBtn.className = t === tab
+                ? 'nav-item flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-bold bg-emerald-800 text-white transition'
+                : 'nav-item flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-semibold text-emerald-200 hover:bg-emerald-900/70 hover:text-white transition';
+        }
+        const mBtn = document.getElementById(`mnav-${t}`);
+        if (mBtn) {
+            mBtn.className = t === tab
+                ? 'flex flex-col items-center py-1 text-emerald-800 font-extrabold'
+                : 'flex flex-col items-center py-1 text-slate-500';
+        }
+    });
+
+    const titles = {
+        peta: ['Peta GPS & Daftar Order Kebun', 'Ekosistem digital kebun sawit wilayah Aceh — Transparan & Sesuai Prinsip Syariah'],
+        buat: ['Buat Job Kebun (< 1 Menit)', 'Input mandiri atau Assisted Onboarding Request WA Admin'],
+        timbang: ['Eksekusi & Kalkulator Timbang RAM', 'Perhitungan anti-gharar & bukti 3 foto kamera langsung'],
+        mitra: ['Mitra RAM, Toko Saprotan & Dompet Fee', 'Transparansi harga beli TBS, sortasi harian, dan kemitraan saprotan'],
+        rekapan: ['Rekapan Admin & Ekspor Google Sheets', 'Laporan tonase, perputaran dana, dan ujrah platform 1%']
+    };
+    document.getElementById('page-title').textContent = titles[tab][0];
+    document.getElementById('page-subtitle').textContent = titles[tab][1];
+
+    if (tab === 'peta' && mainMap) setTimeout(() => mainMap.invalidateSize(), 100);
+    if (tab === 'buat') {
+        populateOrderDropdowns();
+        setTimeout(() => { initPickerMap(); if (pickerMap) pickerMap.invalidateSize(); }, 100);
+    }
+    if (tab === 'timbang') populateTimbangDropdown();
+    if (tab === 'rekapan') renderRekapanTab();
+}
+
+// ==========================================
+// MAPS (ESRI SATELLITE & CARTO VOYAGER)
+// ==========================================
+function makePin(bg, txt) {
+    return L.divIcon({
+        className: '',
+        html: `<div class="custom-pin" style="background:${bg};width:32px;height:32px;">${txt}</div>`,
+        iconSize: [32, 32],
+        iconAnchor: [16, 16]
+    });
+}
+
+function initMainMap() {
+    const container = document.getElementById('main-map');
+    if (typeof L === 'undefined') {
+        container.innerHTML = `<div class="h-full flex items-center justify-center p-6 text-center text-xs font-semibold text-slate-600">Peta interaktif siap (mode offline — cek koneksi internet untuk memuat ubin satelit).</div>`;
+        return;
+    }
+    mainMap = L.map('main-map').setView([4.2215, 96.3150], 12);
+    mainBaseLayer = L.tileLayer(SAT_URL, { maxZoom: 19, attribution: 'Esri Satellite' }).addTo(mainMap);
+    mainLayerGroup = L.layerGroup().addTo(mainMap);
+    renderMainMarkers();
+}
+
+function toggleMainMapLayer() {
+    if (!mainMap) return;
+    mainIsSatellite = !mainIsSatellite;
+    mainMap.removeLayer(mainBaseLayer);
+    mainBaseLayer = L.tileLayer(mainIsSatellite ? SAT_URL : STR_URL, { maxZoom: 19 }).addTo(mainMap);
+    document.getElementById('btn-main-layer').textContent = mainIsSatellite ? 'Peta Jalan' : 'Satelit';
+}
+
+function recenterMainMap() {
+    if (mainMap) mainMap.setView([4.2215, 96.3150], 12);
+}
+
+function renderMainMarkers() {
+    if (!mainLayerGroup) return;
+    mainLayerGroup.clearLayers();
+
+    db.Order_Job.forEach(o => {
+        const c = parseCoords(o.gps);
+        const col = o.status === 'Tersedia' ? '#059669' : (o.status === 'Diambil' ? '#0284c7' : '#64748b');
+        L.marker(c, { icon: makePin(col, 'KBN') })
+            .bindPopup(`<b>${o.kode_order} • ${o.nama_petani}</b><br>${o.jenis_kerja} (${o.luas_ha} Ha)<br><span style="color:${col};font-weight:700">Status: ${o.status}</span>`)
+            .addTo(mainLayerGroup);
+    });
+
+    db.Master_RAM.forEach(r => {
+        L.marker(parseCoords(r.gps), { icon: makePin('#d97706', 'RAM') })
+            .bindPopup(`<b>${r.nama_ram}</b><br>Harga TBS: <b>${formatRp(r.harga_tbs)}/kg</b><br>Sortasi: ${r.sortasi}%`)
+            .addTo(mainLayerGroup);
+    });
+
+    db.Mitra_Toko.forEach(t => {
+        L.marker(parseCoords(t.gps), { icon: makePin('#7c3aed', 'KIO') })
+            .bindPopup(`<b>${t.nama_toko}</b><br>${t.produk}`)
+            .addTo(mainLayerGroup);
+    });
+}
+
+function initPickerMap() {
+    if (typeof L === 'undefined') return;
+    const coords = parseCoords(document.getElementById('order-gps').value);
+    if (!pickerMap) {
+        pickerMap = L.map('picker-map').setView(coords, 14);
+        pickerBaseLayer = L.tileLayer(SAT_URL, { maxZoom: 19 }).addTo(pickerMap);
+        pickerMarker = L.marker(coords, { draggable: true, icon: makePin('#059669', 'PIN') }).addTo(pickerMap);
+        pickerMarker.on('dragend', () => {
+            const p = pickerMarker.getLatLng();
+            setPickerLocation(p.lat, p.lng, false);
+        });
+        pickerMap.on('click', e => setPickerLocation(e.latlng.lat, e.latlng.lng, false));
+    } else {
+        pickerMarker.setLatLng(coords);
+        pickerMap.setView(coords, 14);
+    }
+}
+
+function togglePickerLayer() {
+    if (!pickerMap) return;
+    pickerIsSatellite = !pickerIsSatellite;
+    pickerMap.removeLayer(pickerBaseLayer);
+    pickerBaseLayer = L.tileLayer(pickerIsSatellite ? SAT_URL : STR_URL, { maxZoom: 19 }).addTo(pickerMap);
+    document.getElementById('btn-picker-layer').textContent = pickerIsSatellite ? 'Peta Jalan' : 'Mode Satelit';
+}
+
+function setPickerLocation(lat, lng, fly = true) {
+    const val = `${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}`;
+    document.getElementById('order-gps').value = val;
+    document.getElementById('picker-coords-label').textContent = val;
+    if (pickerMarker) pickerMarker.setLatLng([lat, lng]);
+    if (pickerMap && fly) pickerMap.flyTo([lat, lng], 15, { duration: 0.6 });
+}
+
+function parseShareLocInput(notify) {
+    const raw = document.getElementById('order-shareloc').value.trim();
+    const m = raw.match(/(-?\d{1,2}\.\d{3,})\s*[,%2C]\s*(-?\d{1,3}\.\d{3,})/);
+    if (m) {
+        setPickerLocation(parseFloat(m[1]), parseFloat(m[2]), true);
+        toast('Titik kebun berhasil dibaca dari link Share Loc WA!');
+    } else if (notify) {
+        toast('Link belum berisi koordinat. Ketuk langsung peta di atas untuk menandai kebun.', 'info');
+    }
+}
+
+function detectUserGPS() {
+    if (!navigator.geolocation) {
+        setPickerLocation(4.2245, 96.3210, true);
+        toast('Pin diarahkan ke kawasan perkebunan Aceh!', 'info');
+        return;
+    }
+    navigator.geolocation.getCurrentPosition(
+        pos => { setPickerLocation(pos.coords.latitude, pos.coords.longitude, true); toast('Lokasi perangkat berhasil ditandai!'); },
+        () => { setPickerLocation(4.2245, 96.3210, true); toast('Izin GPS dibatasi — pin diarahkan ke kebun Aceh!', 'info'); },
+        { timeout: 3500 }
+    );
+}
+
+// ==========================================
+// RENDER ORDERS & KPI
+// ==========================================
+function setFilterStatus(st) {
+    filterStatus = st;
+    document.querySelectorAll('.filter-st-btn').forEach(b => {
+        b.className = b.dataset.status === st
+            ? 'filter-st-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-800 text-white'
+            : 'filter-st-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200';
+    });
+    renderOrdersList();
+}
+
+function renderOrdersList() {
+    const tersedia = db.Order_Job.filter(o => o.status === 'Tersedia').length;
+    const proses = db.Order_Job.filter(o => o.status === 'Diambil').length;
+    const waCount = db.Order_Job.filter(o => o.sumber === 'WA').length;
+    const selesai = db.Order_Job.filter(o => o.status === 'Selesai').length;
+
+    document.getElementById('kpi-tersedia').textContent = tersedia;
+    document.getElementById('kpi-proses').textContent = proses;
+    document.getElementById('kpi-wa').textContent = waCount;
+    document.getElementById('kpi-selesai').textContent = selesai;
+    document.getElementById('badge-nav-open').textContent = tersedia;
+    document.getElementById('badge-nav-proses').textContent = proses;
+
+    const srcFilter = document.getElementById('filter-source').value;
+    const list = db.Order_Job.filter(o => {
+        if (filterStatus !== 'ALL' && o.status !== filterStatus) return false;
+        if (srcFilter !== 'ALL' && o.sumber !== srcFilter) return false;
+        return true;
+    });
+
+    const container = document.getElementById('orders-list-container');
+    if (list.length === 0) {
+        container.innerHTML = `<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-xs text-slate-500">Tidak ada order pada filter ini.</div>`;
+        return;
+    }
+
+    container.innerHTML = list.map(o => {
+        const ram = db.Master_RAM.find(r => r.id_ram === o.id_ram);
+        const stBadge = o.status === 'Tersedia'
+            ? 'bg-emerald-100 text-emerald-800'
+            : (o.status === 'Diambil' ? 'bg-sky-100 text-sky-800' : 'bg-slate-200 text-slate-700');
+        const srcBadge = o.sumber === 'WA'
+            ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">Request WA Admin</span>`
+            : `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">Mandiri Web</span>`;
+
+        return `
+        <div onclick="if(mainMap) mainMap.flyTo(parseCoords('${o.gps}'), 14)" class="bg-white p-4 rounded-2xl border border-slate-200 hover:border-emerald-500 shadow-sm transition cursor-pointer space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="text-xs font-extrabold text-emerald-900">${o.kode_order}</span>
+                        ${srcBadge}
+                    </div>
+                    <h4 class="text-sm font-extrabold text-slate-900 mt-1">${o.nama_petani} • ${o.luas_ha} Ha</h4>
+                    <p class="text-[11px] text-slate-500">${o.patokan || o.gps}</p>
+                </div>
+                <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full ${stBadge}">${o.status}</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs space-y-1">
+                <div class="font-bold text-slate-800">${o.jenis_kerja}</div>
+                <div class="text-[11px] text-slate-600">RAM: <span class="font-semibold text-emerald-800">${ram ? ram.nama_ram : o.id_ram}</span> (${ram ? formatRp(ram.harga_tbs) + '/kg' : '-'})</div>
+                ${o.saprotan_detail ? `<div class="text-[11px] text-violet-700 font-semibold">+ ${o.saprotan_detail}</div>` : ''}
+                ${o.pekerja ? `<div class="text-[11px] text-sky-700 font-bold">Pekerja: ${o.pekerja}</div>` : ''}
+            </div>
+            ${o.status === 'Tersedia' ? `
+                <button onclick="event.stopPropagation(); takeJob('${o.kode_order}')" class="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold transition">
+                    Ambil Job Ini
+                </button>
+            ` : (o.status === 'Diambil' ? `
+                <button onclick="event.stopPropagation(); goToTimbang('${o.kode_order}')" class="w-full py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition">
+                    Input Timbangan RAM →
+                </button>
+            ` : '')}
+        </div>`;
+    }).join('');
+}
+
+function takeJob(kode) {
+    const ord = db.Order_Job.find(o => o.kode_order === kode);
+    if (!ord) return;
+    const worker = db.Dompet_Fee[0] ? db.Dompet_Fee[0].nama : 'Bang Rizal';
+    ord.status = 'Diambil';
+    ord.pekerja = worker;
+    saveDB();
+    renderOrdersList();
+    renderMainMarkers();
+    toast(`Job ${kode} berhasil diambil oleh ${worker}!`);
+}
+
+function goToTimbang(kode) {
+    switchTab('timbang');
+    document.getElementById('timbang-order-select').value = kode;
+    recalcTimbang();
+}
+
+// ==========================================
+// CREATE ORDER FORM
+// ==========================================
+function toggleWaFields() {
+    const checked = document.getElementById('order-is-wa').checked;
+    document.getElementById('wa-extra-fields').classList.toggle('hidden', !checked);
+    updateOrderSummary();
+}
+
+function onJobTypeChange() {
+    const jenis = document.querySelector('input[name="jenis_kerja"]:checked').value;
+    const showSaprotan = jenis.includes('Pemupukan') || jenis.includes('Semprot');
+    document.getElementById('saprotan-box').classList.toggle('hidden', !showSaprotan);
+    if (!showSaprotan) document.getElementById('order-beli-saprotan').checked = false;
+    toggleSaprotanFields();
+}
+
+function toggleSaprotanFields() {
+    const checked = document.getElementById('order-beli-saprotan').checked;
+    document.getElementById('saprotan-fields').classList.toggle('hidden', !checked);
+    updateOrderSummary();
+}
+
+function populateOrderDropdowns() {
+    document.getElementById('order-ram').innerHTML = db.Master_RAM.map(r =>
+        `<option value="${r.id_ram}">${r.nama_ram} — ${formatRp(r.harga_tbs)}/kg (Sortasi ${r.sortasi}%)</option>`
+    ).join('');
+    document.getElementById('order-toko').innerHTML = db.Mitra_Toko.map(t =>
+        `<option value="${t.id_toko}">${t.nama_toko} (${t.wilayah})</option>`
+    ).join('');
+    updateOrderSummary();
+}
+
+function updateOrderSummary() {
+    const jenis = document.querySelector('input[name="jenis_kerja"]:checked').value;
+    const luas = parseFloat(document.getElementById('order-luas').value) || 0;
+    const ramId = document.getElementById('order-ram').value;
+    const ram = db.Master_RAM.find(r => r.id_ram === ramId) || db.Master_RAM[0];
+    const isWa = currentRole === 'ADMIN' && document.getElementById('order-is-wa').checked;
+    const beliSap = document.getElementById('order-beli-saprotan').checked;
+
+    let akad = isWa ? 'Wakalah (WA) + Ijarah' : 'Ijarah + Wakalah 1%';
+    if (beliSap) akad += " + Bai'";
+
+    document.getElementById('sum-akad').textContent = akad;
+    document.getElementById('sum-kerja').textContent = jenis;
+    document.getElementById('sum-luas').textContent = `${luas} Ha`;
+    document.getElementById('sum-ram').textContent = ram ? ram.nama_ram : '-';
+
+    if (beliSap) {
+        const [bNama, bHarga] = document.getElementById('order-bahan-nama').value.split('|');
+        const qty = parseInt(document.getElementById('order-bahan-qty').value, 10) || 1;
+        document.getElementById('sum-saprotan').textContent = `${qty}x ${bNama} (${formatRp(Number(bHarga) * qty)})`;
+    } else {
+        document.getElementById('sum-saprotan').textContent = 'Bahan Sendiri';
+    }
+
+    if (jenis.includes('Dodos')) {
+        document.getElementById('sum-upah').textContent = '10% Netto Timbangan RAM';
+    } else {
+        const rate = jenis.includes('Cacah') ? 300000 : (jenis.includes('Semprot') ? 200000 : 250000);
+        document.getElementById('sum-upah').textContent = formatRp(luas * rate);
+    }
+}
+
+function submitNewOrder(e) {
+    e.preventDefault();
+    const kode = 'ORD-' + String(db.Order_Job.length + 1).padStart(3, '0');
+    const jenis = document.querySelector('input[name="jenis_kerja"]:checked').value;
+    const isWa = currentRole === 'ADMIN' && document.getElementById('order-is-wa').checked;
+    const beliSap = document.getElementById('order-beli-saprotan').checked;
+
+    let sapDetail = '', sapBiaya = 0;
+    if (beliSap) {
+        const [bNama, bHarga] = document.getElementById('order-bahan-nama').value.split('|');
+        const qty = parseInt(document.getElementById('order-bahan-qty').value, 10) || 1;
+        const toko = db.Mitra_Toko.find(t => t.id_toko === document.getElementById('order-toko').value);
+        sapBiaya = Number(bHarga) * qty;
+        sapDetail = `${qty}x ${bNama} via ${toko ? toko.nama_toko : 'Mitra Toko'}`;
+    }
+
+    const newOrd = {
+        kode_order: kode,
+        tanggal: new Date().toISOString().slice(0, 10),
+        nama_petani: document.getElementById('order-petani').value.trim(),
+        patokan: document.getElementById('order-patokan').value.trim(),
+        gps: document.getElementById('order-gps').value,
+        luas_ha: parseFloat(document.getElementById('order-luas').value) || 1,
+        jenis_kerja: jenis,
+        id_ram: document.getElementById('order-ram').value,
+        saprotan_detail: sapDetail,
+        saprotan_biaya: sapBiaya,
+        sumber: isWa ? 'WA' : 'WEB',
+        wa_phone: isWa ? document.getElementById('order-wa-phone').value.trim() : '',
+        wa_note: isWa ? document.getElementById('order-wa-note').value.trim() : '',
+        pekerja: '',
+        status: 'Tersedia'
+    };
+
+    db.Order_Job.unshift(newOrd);
+    saveDB();
+    postToSheets('Order_Job', [newOrd.kode_order, newOrd.tanggal, newOrd.nama_petani, newOrd.gps, newOrd.luas_ha, newOrd.jenis_kerja, newOrd.id_ram, newOrd.status]);
+    renderAll();
+    switchTab('peta');
+    toast(`Order ${kode} berhasil diterbitkan ke peta!`);
+}
+
+// ==========================================
+// TIMBANG & EKSEKUSI
+// ==========================================
+function populateTimbangDropdown() {
+    const activeOrders = db.Order_Job.filter(o => o.status !== 'Selesai');
+    const sel = document.getElementById('timbang-order-select');
+    sel.innerHTML = activeOrders.length
+        ? activeOrders.map(o => `<option value="${o.kode_order}">${o.kode_order} — ${o.nama_petani} (${o.jenis_kerja})</option>`).join('')
+        : `<option value="">Semua order sudah selesai</option>`;
+    recalcTimbang();
+}
+
+function recalcTimbang() {
+    const kode = document.getElementById('timbang-order-select').value;
+    const ord = db.Order_Job.find(o => o.kode_order === kode);
+    if (!ord) return;
+    const ram = db.Master_RAM.find(r => r.id_ram === ord.id_ram) || db.Master_RAM[0];
+    const bruto = parseFloat(document.getElementById('timbang-bruto').value) || 0;
+    const isDodos = ord.jenis_kerja.includes('Dodos');
+
+    document.getElementById('calc-ram-badge').textContent = ram.nama_ram;
+    document.getElementById('calc-harga').textContent = formatRp(ram.harga_tbs) + '/kg';
+    document.getElementById('calc-sortasi-pct').textContent = ram.sortasi;
+
+    if (isDodos) {
+        const potKg = Math.round(bruto * (ram.sortasi / 100));
+        const netto = Math.max(0, bruto - potKg);
+        const totalUang = netto * ram.harga_tbs;
+        const upah = Math.round(totalUang * 0.10);
+        const fee = Math.round(upah * 0.01);
+        const bersih = totalUang - upah;
+
+        document.getElementById('calc-potongan-kg').textContent = `- ${potKg.toLocaleString('id-ID')} kg`;
+        document.getElementById('calc-netto').textContent = `${netto.toLocaleString('id-ID')} kg`;
+        document.getElementById('calc-total-uang').textContent = formatRp(totalUang);
+        document.getElementById('calc-upah').textContent = formatRp(upah);
+        document.getElementById('calc-fee').textContent = formatRp(fee);
+        document.getElementById('calc-bersih-petani').textContent = formatRp(bersih);
+    } else {
+        const rate = ord.jenis_kerja.includes('Cacah') ? 300000 : (ord.jenis_kerja.includes('Semprot') ? 200000 : 250000);
+        const upah = Math.round(ord.luas_ha * rate);
+        const fee = Math.round(upah * 0.01);
+        document.getElementById('calc-potongan-kg').textContent = '0 kg (Borongan)';
+        document.getElementById('calc-netto').textContent = `${ord.luas_ha} Ha`;
+        document.getElementById('calc-total-uang').textContent = formatRp(upah);
+        document.getElementById('calc-upah').textContent = formatRp(upah);
+        document.getElementById('calc-fee').textContent = formatRp(fee);
+        document.getElementById('calc-bersih-petani').textContent = formatRp(upah);
+    }
+}
+
+function handlePhotoInput(idx, input) {
+    if (input.files && input.files[0]) {
+        const url = URL.createObjectURL(input.files[0]);
+        setPhotoPreview(idx, url);
+    }
+}
+
+function setPhotoPreview(idx, src) {
+    photoState[idx] = true;
+    const img = document.getElementById(`prev-foto-${idx}`);
+    img.src = src;
+    img.classList.remove('hidden');
+    document.getElementById(`ph-foto-${idx}`).classList.add('hidden');
+}
+
+function fillDemoPhotos() {
+    const svg1 = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="160"><rect width="100%" height="100%" fill="#064e3b"/><text x="50%" y="50%" fill="#fbbf24" font-family="sans-serif" font-size="14" font-weight="bold" text-anchor="middle">✓ FOTO TPH KEBUN SAWIT</text></svg>');
+    const svg2 = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="160"><rect width="100%" height="100%" fill="#1e293b"/><text x="50%" y="50%" fill="#34d399" font-family="sans-serif" font-size="14" font-weight="bold" text-anchor="middle">✓ STRUK TIMBANGAN RAM</text></svg>');
+    const svg3 = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="160"><rect width="100%" height="100%" fill="#78350f"/><text x="50%" y="50%" fill="#fde68a" font-family="sans-serif" font-size="14" font-weight="bold" text-anchor="middle">✓ BUKTI TERIMA UPAH TUNAI</text></svg>');
+    setPhotoPreview(1, svg1);
+    setPhotoPreview(2, svg2);
+    setPhotoPreview(3, svg3);
+    toast('3 Foto Simulasi Demo siap digunakan!');
+}
+
+function submitWeighIn(e) {
+    e.preventDefault();
+    const kode = document.getElementById('timbang-order-select').value;
+    const ord = db.Order_Job.find(o => o.kode_order === kode);
+    if (!ord) return toast('Pilih order terlebih dahulu!', 'error');
+    if (!photoState[1] || !photoState[2] || !photoState[3]) {
+        return toast('Lengkapi 3 foto kamera atau klik "Gunakan 3 Foto Simulasi Demo"!', 'error');
+    }
+
+    const ram = db.Master_RAM.find(r => r.id_ram === ord.id_ram) || db.Master_RAM[0];
+    const bruto = parseFloat(document.getElementById('timbang-bruto').value) || 0;
+    const isDodos = ord.jenis_kerja.includes('Dodos');
+    const potKg = isDodos ? Math.round(bruto * (ram.sortasi / 100)) : 0;
+    const netto = isDodos ? Math.max(0, bruto - potKg) : 0;
+    const rate = ord.jenis_kerja.includes('Cacah') ? 300000 : (ord.jenis_kerja.includes('Semprot') ? 200000 : 250000);
+    const totalUang = isDodos ? netto * ram.harga_tbs : Math.round(ord.luas_ha * rate);
+    const upah = isDodos ? Math.round(totalUang * 0.10) : totalUang;
+    const fee = Math.round(upah * 0.01);
+    const workerName = ord.pekerja || (db.Dompet_Fee[0] ? db.Dompet_Fee[0].nama : 'Bang Rizal');
+
+    ord.status = 'Selesai';
+    ord.pekerja = workerName;
+
+    const rec = {
+        waktu: new Date().toISOString().replace('T', ' ').slice(0, 16),
+        kode_order: kode,
+        nama_pekerja: workerName,
+        berat_bruto: isDodos ? bruto : 0,
+        potongan_kg: potKg,
+        berat_netto: netto,
+        total_uang: totalUang,
+        upah_pekerja: upah,
+        fee_1_persen: fee
+    };
+    db.Eksekusi_Timbang.unshift(rec);
+
+    const dompet = db.Dompet_Fee.find(d => d.nama === workerName);
+    if (dompet) {
+        dompet.potongan_fee += fee;
+        dompet.sisa_saldo = Math.max(0, dompet.deposit_awal - dompet.potongan_fee);
+    }
+
+    saveDB();
+    postToSheets('Eksekusi_Timbang', [rec.waktu, rec.kode_order, rec.nama_pekerja, rec.berat_bruto, rec.berat_netto, rec.total_uang, rec.upah_pekerja, rec.fee_1_persen]);
+    renderAll();
+    switchTab('rekapan');
+    toast(`Transaksi ${kode} selesai & fee 1% (${formatRp(fee)}) terpotong otomatis!`);
+}
+
+// ==========================================
+// MITRA RAM, TOKO & DOMPET FEE
+// ==========================================
+function renderMitraTab() {
+    const isAdmin = currentRole === 'ADMIN';
+    document.getElementById('ram-cards-grid').innerHTML = db.Master_RAM.map(r => `
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+            <div class="flex items-start justify-between">
+                <div>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">${r.id_ram}</span>
+                    <h4 class="text-sm font-extrabold text-slate-900 mt-1">${r.nama_ram}</h4>
+                    <p class="text-[11px] text-slate-500">${r.wilayah}</p>
+                </div>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">${r.status}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 p-3 rounded-xl bg-slate-50 text-xs">
+                <div><span class="text-slate-500 block text-[10px]">Harga TBS</span><strong class="text-emerald-800 font-extrabold">${formatRp(r.harga_tbs)}/kg</strong></div>
+                <div><span class="text-slate-500 block text-[10px]">Potongan Sortasi</span><strong class="text-rose-600 font-extrabold">${r.sortasi}%</strong></div>
+            </div>
+            ${isAdmin ? `
+                <div class="flex gap-2 pt-1">
+                    <button onclick="quickEditRam('${r.id_ram}')" class="flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Update Harga (+Rp20)</button>
+                </div>
+            ` : ''}
+        </div>
+    `).join('');
+
+    document.getElementById('toko-cards-grid').innerHTML = db.Mitra_Toko.map(t => `
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
+            <div class="flex items-start justify-between">
+                <div>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-violet-100 text-violet-800">${t.id_toko}</span>
+                    <h4 class="text-sm font-extrabold text-slate-900 mt-1">${t.nama_toko}</h4>
+                    <p class="text-[11px] text-slate-500">${t.wilayah}</p>
+                </div>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-50 text-violet-800">Komisi ${t.komisi}%</span>
+            </div>
+            <p class="text-xs font-semibold text-slate-700 bg-slate-50 p-2.5 rounded-xl">${t.produk}</p>
+        </div>
+    `).join('');
+
+    document.getElementById('dompet-table-body').innerHTML = db.Dompet_Fee.map((d, i) => `
+        <tr>
+            <td class="px-4 py-3 font-bold text-slate-900">${d.nama}</td>
+            <td class="px-4 py-3 font-semibold">${formatRp(d.deposit_awal)}</td>
+            <td class="px-4 py-3 font-semibold text-rose-600">- ${formatRp(d.potongan_fee)}</td>
+            <td class="px-4 py-3 font-extrabold text-emerald-800">${formatRp(d.sisa_saldo)}</td>
+            <td class="px-4 py-3 ${isAdmin ? '' : 'hidden'}">
+                <button onclick="topUpWorker(${i})" class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold text-[11px]">+ Top-Up Rp 100rb</button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function quickEditRam(id) {
+    const r = db.Master_RAM.find(x => x.id_ram === id);
+    if (!r) return;
+    r.harga_tbs += 20;
+    saveDB();
+    renderMitraTab();
+    renderMainMarkers();
+    toast(`Harga TBS ${r.nama_ram} diperbarui menjadi ${formatRp(r.harga_tbs)}/kg`);
+}
+
+function topUpWorker(idx) {
+    const d = db.Dompet_Fee[idx];
+    if (!d) return;
+    d.deposit_awal += 100000;
+    d.sisa_saldo += 100000;
+    saveDB();
+    renderMitraTab();
+    toast(`Top-Up Rp 100.000 berhasil untuk ${d.nama}`);
+}
+
+function openAddRamModal() {
+    document.getElementById('partner-type').value = 'RAM';
+    document.getElementById('modal-partner-title').textContent = 'Tambah Mitra RAM Baru';
+    document.getElementById('partner-ram-fields').classList.remove('hidden');
+    document.getElementById('partner-toko-fields').classList.add('hidden');
+    document.getElementById('modal-partner').classList.remove('hidden');
+}
+
+function openAddTokoModal() {
+    document.getElementById('partner-type').value = 'TOKO';
+    document.getElementById('modal-partner-title').textContent = 'Tambah Mitra Toko Saprotan';
+    document.getElementById('partner-ram-fields').classList.add('hidden');
+    document.getElementById('partner-toko-fields').classList.remove('hidden');
+    document.getElementById('modal-partner').classList.remove('hidden');
+}
+
+function closePartnerModal() {
+    document.getElementById('modal-partner').classList.add('hidden');
+}
+
+function submitNewPartner(e) {
+    e.preventDefault();
+    const type = document.getElementById('partner-type').value;
+    const nama = document.getElementById('partner-nama').value.trim();
+    const wilayah = document.getElementById('partner-wilayah').value.trim();
+    const gps = `${(4.20 + Math.random() * 0.05).toFixed(4)}, ${(96.28 + Math.random() * 0.07).toFixed(4)}`;
+
+    if (type === 'RAM') {
+        const id = 'RAM-0' + (db.Master_RAM.length + 1);
+        db.Master_RAM.push({
+            id_ram: id, nama_ram: nama, wilayah, gps,
+            harga_tbs: Number(document.getElementById('partner-harga').value) || 2850,
+            sortasi: Number(document.getElementById('partner-sortasi').value) || 3.0,
+            status: 'Aktif'
+        });
+    } else {
+        const id = 'TKO-0' + (db.Mitra_Toko.length + 1);
+        db.Mitra_Toko.push({
+            id_toko: id, nama_toko: nama, wilayah, gps,
+            produk: document.getElementById('partner-produk').value.trim() || 'Pupuk NPK & Herbisida',
+            komisi: Number(document.getElementById('partner-komisi').value) || 3.0,
+            status: 'Aktif'
+        });
+    }
+    saveDB();
+    closePartnerModal();
+    renderAll();
+    toast(`${nama} berhasil ditambahkan sebagai mitra resmi!`);
+}
+
+// ==========================================
+// REKAPAN ADMIN & CSV
+// ==========================================
+function renderRekapanTab() {
+    const totalNetto = db.Eksekusi_Timbang.reduce((s, x) => s + (Number(x.berat_netto) || 0), 0);
+    const totalUang = db.Eksekusi_Timbang.reduce((s, x) => s + (Number(x.total_uang) || 0), 0);
+    const totalFee = db.Eksekusi_Timbang.reduce((s, x) => s + (Number(x.fee_1_persen) || 0), 0);
+    const selesai = db.Order_Job.filter(o => o.status === 'Selesai').length;
+    const rasio = db.Order_Job.length ? Math.round((selesai / db.Order_Job.length) * 100) : 0;
+
+    document.getElementById('fin-tonase').textContent = `${totalNetto.toLocaleString('id-ID')} kg`;
+    document.getElementById('fin-perputaran').textContent = formatRp(totalUang);
+    document.getElementById('fin-fee').textContent = formatRp(totalFee);
+    document.getElementById('fin-rasio').textContent = `${rasio}%`;
+
+    // Bar chart per RAM
+    const maxVal = Math.max(1, ...db.Master_RAM.map(r => r.harga_tbs));
+    document.getElementById('ram-chart-bars').innerHTML = db.Master_RAM.map(r => {
+        const pct = Math.round((r.harga_tbs / maxVal) * 100);
+        return `
+            <div class="space-y-1">
+                <div class="flex justify-between text-xs font-bold">
+                    <span>${r.nama_ram}</span>
+                    <span class="text-emerald-800">${formatRp(r.harga_tbs)}/kg (Sortasi ${r.sortasi}%)</span>
+                </div>
+                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full bg-gradient-to-r from-emerald-700 to-amber-500 rounded-full" style="width:${pct}%"></div>
+                </div>
+            </div>`;
+    }).join('');
+
+    document.getElementById('rekapan-table-body').innerHTML = db.Eksekusi_Timbang.map(x => `
+        <tr>
+            <td class="px-4 py-3 font-bold text-slate-900">${x.kode_order}<div class="text-[10px] font-normal text-slate-400">${x.waktu}</div></td>
+            <td class="px-4 py-3 font-semibold">${x.nama_pekerja}</td>
+            <td class="px-4 py-3 font-bold text-emerald-800">${x.berat_netto ? x.berat_netto.toLocaleString('id-ID') + ' kg' : 'Borongan'}</td>
+            <td class="px-4 py-3 font-bold">${formatRp(x.total_uang)}</td>
+            <td class="px-4 py-3 font-semibold text-sky-700">${formatRp(x.upah_pekerja)}</td>
+            <td class="px-4 py-3 font-extrabold text-amber-600">${formatRp(x.fee_1_persen)}</td>
+        </tr>
+    `).join('');
+}
+
+function downloadCSV(tabName) {
+    const rows = db[tabName] || [];
+    if (!rows.length) return toast('Data kosong', 'error');
+    const headers = Object.keys(rows[0]);
+    const csv = [headers.join(','), ...rows.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${tabName}.csv`;
+    a.click();
+    toast(`File ${tabName}.csv berhasil diunduh!`);
+}
+
+// ==========================================
+// GOOGLE SHEETS API
+// ==========================================
+function openSheetsModal() {
+    document.getElementById('sheets-url-input').value = sheetsUrl;
+    document.getElementById('modal-sheets').classList.remove('hidden');
+}
+function closeSheetsModal() { document.getElementById('modal-sheets').classList.add('hidden'); }
+function saveSheetsUrl() {
+    sheetsUrl = document.getElementById('sheets-url-input').value.trim();
+    localStorage.setItem(API_KEY, sheetsUrl);
+    updateSyncUI();
+    closeSheetsModal();
+    if (sheetsUrl) syncFromSheets(true);
+}
+function clearSheetsUrl() {
+    sheetsUrl = '';
+    localStorage.removeItem(API_KEY);
+    document.getElementById('sheets-url-input').value = '';
+    updateSyncUI();
+    toast('Koneksi Google Sheets diputuskan.', 'info');
+}
+function updateSyncUI() {
+    const connected = Boolean(sheetsUrl);
+    document.getElementById('desk-sync-dot').className = `w-2.5 h-2.5 rounded-full ${connected ? 'bg-emerald-400' : 'bg-amber-400'}`;
+    document.getElementById('desk-sync-title').textContent = connected ? 'Terhubung Google Sheets' : 'Demo Lokal (Siap API)';
+    document.getElementById('mob-sync-dot').className = `w-2 h-2 rounded-full ${connected ? 'bg-emerald-400' : 'bg-amber-400'}`;
+}
+async function postToSheets(sheet, row) {
+    if (!sheetsUrl) return;
+    try {
+        await fetch(sheetsUrl, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ sheet, row }) });
+    } catch (e) {}
+}
+async function syncFromSheets(notify) {
+    if (!sheetsUrl) {
+        if (notify) toast('Belum ada URL Apps Script. Klik tombol Sheets API di pojok kiri bawah.', 'info');
+        return;
+    }
+    try {
+        const res = await fetch(sheetsUrl);
+        const json = await res.json();
+        if (json.status === 'success' && json.data) {
+            Object.keys(json.data).forEach(k => { if (Array.isArray(json.data[k]) && json.data[k].length) db[k] = json.data[k]; });
+            saveDB();
+            renderAll();
+            if (notify) toast('Data berhasil disinkronkan dari Google Sheets!');
+        }
+    } catch (e) {
+        if (notify) toast('Gagal terhubung ke URL Sheets, menggunakan data lokal.', 'error');
+    }
+}
+function copyAppsScript() {
+    const el = document.createElement('textarea');
+    el.value = document.getElementById('apps-script-snippet').textContent;
+    document.body.appendChild(el);
+    el.select();
+    document.execCommand('copy');
+    document.body.removeChild(el);
+    toast('Kode Apps Script berhasil disalin!');
+}
+
+function renderAll() {
+    renderOrdersList();
+    renderMainMarkers();
+    populateOrderDropdowns();
+    populateTimbangDropdown();
+    renderMitraTab();
+    renderRekapanTab();
+    updateSyncUI();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    initMainMap();
+    renderAll();
+});
+</script>
+</body>
+</html>
